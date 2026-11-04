@@ -83,7 +83,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [userDeptIds, setUserDeptIds] = useState<string[] | null>(null)
-  const [period, setPeriod] = useState<Period>('month')
+  const [period, setPeriod] = useState<Period>('year')
   const [periodOffset, setPeriodOffset] = useState(0)
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')

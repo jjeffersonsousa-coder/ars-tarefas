@@ -41,6 +41,7 @@ interface ActivityFormProps {
   userId: string
   userDepartmentId?: string | null
   userRole?: string
+  onSuccess?: () => void
 }
 
 function toLocalDatetime(iso?: string | null): { date: string; time: string } {
@@ -58,7 +59,7 @@ function buildISOString(date: string, time: string): string | null {
   return new Date(`${date}T${timeStr}`).toISOString()
 }
 
-export function ActivityForm({ activity, entityId, userId, userDepartmentId, userRole }: ActivityFormProps) {
+export function ActivityForm({ activity, entityId, userId, userDepartmentId, userRole, onSuccess }: ActivityFormProps) {
   const [users, setUsers] = useState<UserProfile[]>([])
   const [tags, setTags] = useState<Tag[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
@@ -203,8 +204,12 @@ export function ActivityForm({ activity, entityId, userId, userDepartmentId, use
       toast.success(activity ? 'Atividade atualizada!' : 'Atividade criada!', {
         description: activity ? 'As alterações foram salvas.' : 'Nova atividade adicionada com sucesso.',
       })
-      router.push(activityId ? `/activities/${activityId}` : '/activities')
-      router.refresh()
+      if (onSuccess) {
+        onSuccess()
+      } else {
+        router.push(activityId ? `/activities/${activityId}` : '/activities')
+        router.refresh()
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao salvar'
       setError(msg)
@@ -555,7 +560,7 @@ export function ActivityForm({ activity, entityId, userId, userDepartmentId, use
       </div>
 
       <div className="flex items-center justify-end gap-3 pb-6">
-        <Button type="button" variant="outline" onClick={() => router.back()} className="rounded-xl px-6">
+        <Button type="button" variant="outline" onClick={() => onSuccess ? onSuccess() : router.back()} className="rounded-xl px-6">
           Cancelar
         </Button>
         <Button type="submit" disabled={saving} className="rounded-xl px-8 bg-gradient-to-r from-blue-700 to-blue-700 hover:from-blue-800 hover:to-blue-800 shadow-md shadow-blue-200">

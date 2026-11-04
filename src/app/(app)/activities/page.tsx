@@ -9,13 +9,14 @@ import { ActivityKanban } from '@/components/activities/activity-kanban'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Plus, LayoutList, KanbanSquare, ArrowUpDown, Upload, Loader2, FileSpreadsheet, FileText, Layers } from 'lucide-react'
+import { Plus, LayoutList, KanbanSquare, ArrowUpDown, Upload, Loader2, FileSpreadsheet, FileText, Layers, X } from 'lucide-react'
 import Link from 'next/link'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { nextRecurrenceDate, buildNextOccurrence, skipToMonday } from '@/lib/recurrence'
 import { useEffectiveEntity } from '@/lib/hooks/use-effective-entity'
+import { ActivityForm } from '@/components/activities/activity-form'
 
 type SortKey = 'created_at' | 'due_date' | 'priority' | 'title'
 type ViewMode = 'list' | 'kanban'
@@ -37,6 +38,7 @@ export default function ActivitiesPage() {
   const quickRef = useRef<HTMLInputElement>(null)
   const [departments, setDepartments] = useState<Department[]>([])
   const [selectedDept, setSelectedDept] = useState<string>('all')
+  const [newActivityModal, setNewActivityModal] = useState(false)
   const supabase = createClient()
 
   // On load: recover any recurring activities that were concluded but whose next
@@ -263,8 +265,8 @@ export default function ActivitiesPage() {
             </Button>
           )}
           {canEdit && (
-            <Button asChild size="sm" className="rounded-xl" style={{ background: 'linear-gradient(135deg, #006494, #13293D)' }}>
-              <Link href="/activities/new"><Plus className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Nova Atividade</span></Link>
+            <Button size="sm" className="rounded-xl" style={{ background: 'linear-gradient(135deg, #006494, #13293D)' }} onClick={() => setNewActivityModal(true)}>
+              <Plus className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Nova Atividade</span>
             </Button>
           )}
         </div>
@@ -395,6 +397,28 @@ export default function ActivitiesPage() {
           {activities.map((activity) => (
             <ActivityCard key={activity.id} activity={activity} canEdit={canEdit} onUpdate={fetchActivities} />
           ))}
+        </div>
+      )}
+
+      {newActivityModal && profile && (
+        <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/50 overflow-y-auto py-6 px-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl">
+            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-100">
+              <h2 className="text-lg font-semibold text-gray-900">Nova Atividade</h2>
+              <button onClick={() => setNewActivityModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="px-6 pb-2">
+              <ActivityForm
+                entityId={effectiveEntityId || profile.entity_id || ''}
+                userId={profile.id}
+                userDepartmentId={profile.department_id}
+                userRole={profile.role}
+                onSuccess={() => { setNewActivityModal(false); fetchActivities() }}
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

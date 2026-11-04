@@ -36,7 +36,7 @@ export default function EntitiesPage() {
       if (!user) return
       const { data: p } = await supabase.from('user_profiles').select('*').eq('id', user.id).single()
       if (p) setProfile(p as UserProfile)
-      const isSuperAdminOrAdmin = p?.role === 'super_admin' || p?.role === 'admin'
+      const isSuperAdminOrAdmin = ['super_admin', 'admin'].includes(p?.role as string)
       const query = supabase.from('entities').select('*').order('name')
       const { data: ents } = isSuperAdminOrAdmin
         ? await query
