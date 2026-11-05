@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getInitials, formatDate } from '@/lib/utils'
-import { Users, Mail, Search, X, Building2, UserPlus, Filter, Shield, Crown, Layers, Clock, RefreshCw, Loader2 } from 'lucide-react'
+import { Users, Mail, Search, X, Building2, UserPlus, Filter, Shield, Crown, Layers, Clock, RefreshCw, Loader2, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { createPortal } from 'react-dom'
 
@@ -308,6 +308,7 @@ export default function UsersPage() {
   const [cargoValue, setCargoValue] = useState('')
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([])
   const [resendingId, setResendingId] = useState<string | null>(null)
+  const [resettingPasswordId, setResettingPasswordId] = useState<string | null>(null)
   const supabase = createClient()
 
   async function loadPendingInvites(session: { access_token: string }) {
@@ -389,6 +390,25 @@ export default function UsersPage() {
     setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, cargo: cargoValue || null } : u))
     setEditingCargo(null)
     toast.success('Cargo atualizado!')
+  }
+
+  async function handleResetPassword(user: UserProfile) {
+    setResettingPasswordId(user.id)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/resend-invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ email: user.email, full_name: user.full_name }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      toast.success('Link enviado!', { description: `${user.full_name} receberá um e-mail para redefinir a senha.` })
+    } catch (err: unknown) {
+      toast.error('Erro ao enviar link', { description: err instanceof Error ? err.message : 'Tente novamente' })
+    } finally {
+      setResettingPasswordId(null)
+    }
   }
 
   async function approveUser(userId: string) {
@@ -641,28 +661,11 @@ export default function UsersPage() {
                       </Button>
                       {user.id !== profile?.id && (
                         <Button variant="outline" size="sm"
-                          disabled={resendingId === user.id}
-                          onClick={async () => {
-                            setResendingId(user.id)
-                            try {
-                              const { data: { session } } = await supabase.auth.getSession()
-                              const res = await fetch('/api/resend-invite', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-                                body: JSON.stringify({ email: user.email, full_name: user.full_name }),
-                              })
-                              const data = await res.json()
-                              if (!res.ok) throw new Error(data.error)
-                              toast.success('Convite reenviado!', { description: `E-mail enviado para ${user.email}` })
-                            } catch (err: unknown) {
-                              toast.error('Erro ao reenviar', { description: err instanceof Error ? err.message : 'Tente novamente' })
-                            } finally {
-                              setResendingId(null)
-                            }
-                          }}
-                          className="h-8 rounded-lg text-xs gap-1.5 border-amber-200 text-amber-700 hover:bg-amber-50">
-                          {resendingId === user.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                          Reenviar convite
+                          disabled={resettingPasswordId === user.id}
+                          onClick={() => handleResetPassword(user)}
+                          className="h-8 rounded-lg text-xs gap-1.5 border-orange-200 text-orange-700 hover:bg-orange-50">
+                          {resettingPasswordId === user.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <KeyRound className="h-3 w-3" />}
+                          Redefinir senha
                         </Button>
                       )}
                     </div>

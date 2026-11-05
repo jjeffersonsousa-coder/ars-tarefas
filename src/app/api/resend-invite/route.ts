@@ -25,10 +25,9 @@ export async function POST(req: NextRequest) {
   const { email, full_name } = await req.json()
   if (!email) return NextResponse.json({ error: 'E-mail obrigatório' }, { status: 400 })
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || req.headers.get('origin')
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || req.headers.get('origin') || 'https://ars-tarefas-app.netlify.app'
   const inviteRedirect = `${origin}/auth/callback`
-  // Reset password goes directly to /set-password (hash params are client-side only)
-  const resetRedirect = `${origin}/set-password`
+  const resetRedirect = `${origin}/auth/callback`
 
   // Try invite first; if user already exists, fall back to password reset
   const { error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
