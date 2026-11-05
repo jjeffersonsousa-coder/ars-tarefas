@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 
   const { data: invited, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
     data: { full_name },
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || req.headers.get('origin')}/auth/callback`,
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || req.headers.get('origin') || 'https://ars-tarefas-app.netlify.app'}/auth/callback`,
   })
 
   if (inviteError) {
