@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || req.headers.get('origin') || 'https://ars-tarefas-app.netlify.app'
   const inviteRedirect = `${origin}/auth/callback`
-  const resetRedirect = `${origin}/auth/callback`
+  const resetRedirect = `${origin}/set-password`
 
   // Try invite first; if user already exists, fall back to password reset
   const { error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
