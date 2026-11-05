@@ -39,6 +39,8 @@ export default function ActivitiesPage() {
   const [departments, setDepartments] = useState<Department[]>([])
   const [selectedDept, setSelectedDept] = useState<string>('all')
   const [newActivityModal, setNewActivityModal] = useState(false)
+  const [quickPendingData, setQuickPendingData] = useState<{ title: string; due_date: string | null } | null>(null)
+  const [quickDeptId, setQuickDeptId] = useState<string>('')
   const supabase = createClient()
 
   // On load: recover any recurring activities that were concluded but whose next
@@ -213,21 +215,33 @@ export default function ActivitiesPage() {
 
   async function handleQuickCreate(e: React.KeyboardEvent) {
     if (e.key !== 'Enter' || !quickTitle.trim() || !profile || !effectiveEntityId) return
+    const parsed = parseQuickInput(quickTitle)
+    // Se usuário não tem departamento no perfil e há departamentos cadastrados, pede escolha
+    if (!profile.department_id && departments.length > 0) {
+      setQuickPendingData(parsed)
+      setQuickDeptId('')
+      return
+    }
+    await doQuickInsert(parsed, profile.department_id || null)
+  }
+
+  async function doQuickInsert(parsed: { title: string; due_date: string | null }, deptId: string | null) {
     setQuickSaving(true)
-    const { title, due_date } = parseQuickInput(quickTitle)
     const { error } = await (supabase as any).from('activities').insert({
-      title,
-      due_date: due_date || undefined,
+      title: parsed.title,
+      due_date: parsed.due_date || undefined,
       entity_id: effectiveEntityId,
-      department_id: profile.department_id || null,
-      created_by: profile.id,
+      department_id: deptId,
+      created_by: profile!.id,
       status: 'pendente',
       priority: 'media',
       updated_at: new Date().toISOString(),
     })
     if (!error) {
-      toast.success('Atividade criada!', { description: due_date ? `${title} • ${due_date.split('T')[0].split('-').reverse().join('/')}` : title })
+      toast.success('Atividade criada!', { description: parsed.due_date ? `${parsed.title} • ${parsed.due_date.split('T')[0].split('-').reverse().join('/')}` : parsed.title })
       setQuickTitle('')
+      setQuickPendingData(null)
+      setQuickDeptId('')
       fetchActivities()
     } else {
       toast.error('Erro ao criar atividade')
@@ -274,19 +288,62 @@ export default function ActivitiesPage() {
 
       {/* Quick create */}
       {canEdit && (
-        <div className="flex items-center gap-2 bg-white rounded-2xl border border-gray-100 px-4 py-3 shadow-sm">
-          <Plus className="h-4 w-4 text-gray-300 shrink-0" />
-          <Input
-            ref={quickRef}
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            onKeyDown={handleQuickCreate}
-            placeholder="Criação rápida — Ex: 15/10; Buscar Materiais — pressione Enter..."
-            className="border-0 shadow-none focus-visible:ring-0 p-0 text-sm"
-            disabled={quickSaving}
-          />
-          {quickSaving && <Loader2 className="h-4 w-4 animate-spin text-blue-600 shrink-0" />}
-        </div>
+        <>
+          <div className="flex items-center gap-2 bg-white rounded-2xl border border-gray-100 px-4 py-3 shadow-sm">
+            <Plus className="h-4 w-4 text-gray-300 shrink-0" />
+            <Input
+              ref={quickRef}
+              value={quickTitle}
+              onChange={(e) => setQuickTitle(e.target.value)}
+              onKeyDown={handleQuickCreate}
+              placeholder="Criação rápida — Ex: 15/10; Buscar Materiais — pressione Enter..."
+              className="border-0 shadow-none focus-visible:ring-0 p-0 text-sm"
+              disabled={quickSaving}
+            />
+            {quickSaving && <Loader2 className="h-4 w-4 animate-spin text-blue-600 shrink-0" />}
+          </div>
+
+          {/* Seletor inline de departamento para criação rápida */}
+          {quickPendingData && (
+            <div className="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 space-y-2">
+              <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wide flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5" />
+                Qual departamento para &quot;{quickPendingData.title}&quot;?
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {departments.map((d) => (
+                  <button
+                    key={d.id}
+                    onClick={() => setQuickDeptId(d.id)}
+                    className={cn(
+                      'text-xs font-medium px-3 py-1.5 rounded-full border transition-all',
+                      quickDeptId === d.id
+                        ? 'bg-indigo-600 border-indigo-600 text-white'
+                        : 'bg-white border-gray-200 text-gray-700 hover:border-indigo-400 hover:text-indigo-600'
+                    )}
+                  >
+                    {d.name}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  onClick={() => quickDeptId && doQuickInsert(quickPendingData, quickDeptId)}
+                  disabled={!quickDeptId || quickSaving}
+                  className="text-xs font-semibold px-4 py-1.5 rounded-lg bg-indigo-600 text-white disabled:opacity-40 hover:bg-indigo-700 transition-colors"
+                >
+                  {quickSaving ? 'Criando…' : 'Criar atividade'}
+                </button>
+                <button
+                  onClick={() => { setQuickPendingData(null); setQuickDeptId('') }}
+                  className="text-xs text-gray-500 hover:text-gray-700"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Toolbar */}

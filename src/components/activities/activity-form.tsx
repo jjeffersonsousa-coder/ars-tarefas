@@ -127,6 +127,10 @@ export function ActivityForm({ activity, entityId, userId, userDepartmentId, use
   }
 
   async function onSubmit(data: ActivityFormData) {
+    if (departments.length > 0 && !selectedDeptId) {
+      setError('Selecione um departamento antes de continuar.')
+      return
+    }
     // For recurring activities being edited, ask about scope before saving
     if (activity?.is_recurring && activity?.id) {
       setRecurringModal({ data })
@@ -252,20 +256,26 @@ export function ActivityForm({ activity, entityId, userId, userDepartmentId, use
           <Label htmlFor="context" className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Contexto</Label>
           <Input id="context" {...register('context')} placeholder="Ex: Projeto Alpha, Cliente XYZ, Financeiro..." className="mt-1.5 h-11 rounded-xl" />
         </div>
-        {/* Departamento — admin escolhe, outros veem o próprio */}
+        {/* Departamento — obrigatório */}
         {departments.length > 0 && (
           <div>
             <Label className="text-xs font-semibold text-gray-600 uppercase tracking-wide flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5" style={{ color: '#9B59B6' }} />Departamento
+              <Layers className="h-3.5 w-3.5" style={{ color: '#9B59B6' }} />
+              Departamento
+              <span className="text-red-500 text-sm leading-none">*</span>
             </Label>
             {['super_admin', 'admin', 'gestor'].includes(userRole ?? '') ? (
-              <Select value={selectedDeptId || 'none'} onValueChange={(v) => setSelectedDeptId(v === 'none' ? '' : v)}>
-                <SelectTrigger className="mt-1.5 h-11 rounded-xl"><SelectValue placeholder="Selecione o departamento" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Sem departamento específico</SelectItem>
-                  {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <>
+                <Select value={selectedDeptId || ''} onValueChange={(v) => { setSelectedDeptId(v); setError(null) }}>
+                  <SelectTrigger className={cn('mt-1.5 h-11 rounded-xl', !selectedDeptId && 'border-red-300 focus:ring-red-300')}>
+                    <SelectValue placeholder="Selecione o departamento…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {!selectedDeptId && <p className="text-xs text-red-500 mt-1">Departamento obrigatório</p>}
+              </>
             ) : (
               <div className="mt-1.5 h-11 rounded-xl border bg-gray-50 flex items-center px-3 text-sm text-gray-600">
                 {departments.find(d => d.id === (selectedDeptId || userDepartmentId))?.name || 'Sem departamento'}
