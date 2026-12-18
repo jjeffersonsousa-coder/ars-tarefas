@@ -140,8 +140,8 @@ export default function ActivitiesPage() {
     if (filters.responsible_id) query = query.eq('responsible_id', filters.responsible_id)
     if (filters.status?.length) {
       query = query.in('status', filters.status)
-    } else if (!showClosed) {
-      // Default: hide concluded and cancelled
+    } else if (!showClosed && view !== 'kanban') {
+      // Default: hide concluded and cancelled (Kanban shows every column)
       query = query.not('status', 'in', '("concluida","cancelada")')
     }
     if (filters.priority?.length) query = query.in('priority', filters.priority)
@@ -162,7 +162,7 @@ export default function ActivitiesPage() {
       }
 
       // Count closed for the badge (only when hidden)
-      if (!showClosed && !filters.status?.length) {
+      if (!showClosed && view !== 'kanban' && !filters.status?.length) {
         const closed = mapped.filter((a) => a.status === 'concluida' || a.status === 'cancelada')
         // closed won't appear in mapped since filtered server-side; fetch count separately
         const { count } = await (supabase as any)
@@ -193,7 +193,7 @@ export default function ActivitiesPage() {
       setActivities(mapped)
     }
     setLoading(false)
-  }, [filters, sortKey, sortAsc, showClosed, selectedDept, userDeptIds, profile, effectiveEntityId])
+  }, [filters, sortKey, sortAsc, showClosed, view, selectedDept, userDeptIds, profile, effectiveEntityId])
 
   useEffect(() => { fetchActivities() }, [fetchActivities])
 
@@ -365,7 +365,7 @@ export default function ActivitiesPage() {
             </div>
           )}
 
-          {!filters.status?.length && (
+          {!filters.status?.length && view !== 'kanban' && (
             <button
               onClick={() => setShowClosed(v => !v)}
               className={cn(
@@ -435,7 +435,7 @@ export default function ActivitiesPage() {
 
       {loading ? (
         <div className="space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}</div>
-      ) : activities.length === 0 ? (
+      ) : activities.length === 0 && view !== 'kanban' ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
           <p className="text-gray-500">Nenhuma atividade encontrada</p>
           {hasActiveFilters && (
@@ -448,7 +448,15 @@ export default function ActivitiesPage() {
           )}
         </div>
       ) : view === 'kanban' ? (
-        <ActivityKanban activities={activities} canEdit={canEdit} onUpdate={fetchActivities} />
+        <ActivityKanban
+          activities={activities}
+          canEdit={canEdit}
+          departments={userDeptIds && userDeptIds.length > 0 ? departments.filter(d => userDeptIds.includes(d.id)) : departments}
+          defaultDepartmentId={profile?.department_id}
+          entityId={effectiveEntityId || ''}
+          userId={profile?.id || ''}
+          onUpdate={fetchActivities}
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {activities.map((activity) => (
