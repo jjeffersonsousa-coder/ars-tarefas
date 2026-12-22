@@ -31,7 +31,7 @@ export default function ActivitiesPage() {
   const [closedCount, setClosedCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const { profile, effectiveEntityId, userDeptIds } = useEffectiveEntity()
-  const [view, setView] = useState<ViewMode>('list')
+  const [view, setView] = useState<ViewMode>('kanban')
   const [sortKey, setSortKey] = useState<SortKey>('created_at')
   const [sortAsc, setSortAsc] = useState(false)
   const [quickTitle, setQuickTitle] = useState('')
