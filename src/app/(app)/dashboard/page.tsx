@@ -19,6 +19,7 @@ import { isOverdue, isDueToday, formatDate } from '@/lib/utils'
 import { addDays, startOfDay, parseISO, isToday } from 'date-fns'
 import { cn } from '@/lib/utils'
 
+import { ResponsibleFilter } from '@/components/activities/responsible-filter'
 function SectionHeader({ icon: Icon, label, count, color }: { icon: React.ElementType; label: string; count: number; color: string }) {
   return (
     <div className={cn('flex items-center gap-2 px-4 py-2.5 rounded-xl border font-semibold text-sm', color)}>
@@ -163,6 +164,7 @@ export default function DashboardPage() {
     if (selectedDeptFilter !== 'all') {
       list = list.filter((a) => a.department_id === selectedDeptFilter)
     }
+    if (filters.responsible_id) list = list.filter((a) => a.responsible_id === filters.responsible_id)
     if (!range) return list
     return list.filter((a) => {
       const date = a.due_date || a.created_at
@@ -170,7 +172,7 @@ export default function DashboardPage() {
       const d = date.slice(0, 10)
       return d >= range.from && d <= range.to
     })
-  }, [allActivities, period, customFrom, customTo, periodOffset, selectedDeptFilter])
+  }, [allActivities, period, customFrom, customTo, periodOffset, selectedDeptFilter, filters.responsible_id])
 
   const stats: DashboardStats = useMemo(() => ({
     total: periodActivities.length,
@@ -183,8 +185,10 @@ export default function DashboardPage() {
 
   // Seções especiais — respeitam o filtro de departamento
   const deptFiltered = useMemo(() =>
-    selectedDeptFilter === 'all' ? allActivities : allActivities.filter((a) => a.department_id === selectedDeptFilter),
-    [allActivities, selectedDeptFilter])
+    allActivities.filter((a) =>
+      (selectedDeptFilter === 'all' || a.department_id === selectedDeptFilter) &&
+      (!filters.responsible_id || a.responsible_id === filters.responsible_id)),
+    [allActivities, selectedDeptFilter, filters.responsible_id])
 
   const followUpToday = useMemo(() =>
     deptFiltered.filter((a) => a.follow_up_date && isToday(parseISO(a.follow_up_date)) && a.status !== 'concluida' && a.status !== 'cancelada'),
@@ -224,7 +228,7 @@ export default function DashboardPage() {
   }, [periodActivities, activeStatFilter, filters])
 
   const canEdit = profile?.role === 'super_admin' || profile?.role === 'admin' || profile?.role === 'gestor' || profile?.role === 'editor'
-  const hasFilters = activeStatFilter || Object.values(filters).some(v => v && (Array.isArray(v) ? v.length > 0 : true))
+  const hasFilters = activeStatFilter || Object.entries(filters).some(([k, v]) => k !== 'responsible_id' && v && (Array.isArray(v) ? v.length > 0 : true))
 
   return (
     <div className="space-y-4">
@@ -288,6 +292,11 @@ export default function DashboardPage() {
               </Select>
             </div>
           )}
+          <ResponsibleFilter
+            entityId={effectiveEntityId}
+            value={filters.responsible_id || 'all'}
+            onChange={(v) => setFilters(f => ({ ...f, responsible_id: v === 'all' ? undefined : v }))}
+          />
         </div>
       </div>
 
@@ -311,7 +320,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <StatsCards stats={stats} activeFilter={activeStatFilter} onFilter={(k) => { setActiveStatFilter(k); setFilters({}) }} />
+      <StatsCards stats={stats} activeFilter={activeStatFilter} onFilter={(k) => { setActiveStatFilter(k); setFilters(f => ({ responsible_id: f.responsible_id })) }} />
 
       {/* Seções especiais — só aparecem quando não há filtro ativo */}
       {!hasFilters && (
@@ -372,7 +381,7 @@ export default function DashboardPage() {
               <button onClick={() => setActiveStatFilter(null)} className="text-gray-400 hover:text-gray-600 text-xs underline">limpar</button>
             </div>
           )}
-          <ActivityFiltersBar filters={filters} onChange={setFilters} entityId={profile?.entity_id || undefined} />
+          <ActivityFiltersBar filters={filters} onChange={setFilters} entityId={effectiveEntityId || undefined} />
           {loading ? (
             <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}</div>
           ) : filteredActivities.length === 0 ? (

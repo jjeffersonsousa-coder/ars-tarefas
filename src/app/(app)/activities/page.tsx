@@ -18,6 +18,7 @@ import { nextRecurrenceDate, buildNextOccurrence, skipToMonday } from '@/lib/rec
 import { useEffectiveEntity } from '@/lib/hooks/use-effective-entity'
 import { ActivityForm } from '@/components/activities/activity-form'
 
+import { ResponsibleFilter } from '@/components/activities/responsible-filter'
 type SortKey = 'created_at' | 'due_date' | 'priority' | 'title'
 type ViewMode = 'list' | 'kanban'
 
@@ -348,7 +349,7 @@ export default function ActivitiesPage() {
 
       {/* Toolbar */}
       <div className="flex flex-col gap-2">
-        <ActivityFiltersBar filters={filters} onChange={setFilters} entityId={profile?.entity_id || undefined} />
+        <ActivityFiltersBar filters={filters} onChange={setFilters} entityId={effectiveEntityId || undefined} />
         <div className="flex items-center gap-2 flex-wrap">
           {departments.length > 0 && (
             <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl px-3 py-1.5">
@@ -364,6 +365,12 @@ export default function ActivitiesPage() {
               </Select>
             </div>
           )}
+
+          <ResponsibleFilter
+            entityId={effectiveEntityId}
+            value={filters.responsible_id || 'all'}
+            onChange={(v) => setFilters(f => ({ ...f, responsible_id: v === 'all' ? undefined : v }))}
+          />
 
           {!filters.status?.length && view !== 'kanban' && (
             <button
@@ -455,6 +462,7 @@ export default function ActivitiesPage() {
           defaultDepartmentId={profile?.department_id}
           entityId={effectiveEntityId || ''}
           userId={profile?.id || ''}
+          responsibleId={filters.responsible_id}
           onUpdate={fetchActivities}
         />
       ) : (

@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
+import { ResponsibleFilter } from '@/components/activities/responsible-filter'
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 
@@ -28,6 +29,7 @@ export default function CalendarPage() {
   const [departments, setDepartments] = useState<Department[]>([])
   const [selectedDept, setSelectedDept] = useState<string>('all')
   const [loading, setLoading] = useState(true)
+  const [selectedUser, setSelectedUser] = useState('all')
   const today = new Date()
   const [year, setYear] = useState(today.getFullYear())
   const [month, setMonth] = useState(today.getMonth())
@@ -77,8 +79,10 @@ export default function CalendarPage() {
   const daysInMonth = new Date(year, month + 1, 0).getDate()
 
   const filteredActivities = useMemo(() =>
-    selectedDept === 'all' ? activities : activities.filter(a => a.department_id === selectedDept),
-  [activities, selectedDept])
+    activities.filter(a =>
+      (selectedDept === 'all' || a.department_id === selectedDept) &&
+      (selectedUser === 'all' || a.responsible_id === selectedUser)),
+  [activities, selectedDept, selectedUser])
 
   const activitiesByDay = useMemo(() => {
     // Convert to local date (avoids UTC date being 1 day ahead in UTC-3 timezone)
@@ -144,6 +148,7 @@ export default function CalendarPage() {
               </Select>
             </div>
           )}
+          <ResponsibleFilter entityId={profile?.entity_id} value={selectedUser} onChange={setSelectedUser} />
           {canEdit && (
             <Button asChild className="bg-gradient-to-r from-blue-700 to-blue-800 hover:from-blue-800 hover:to-blue-800 shadow-md shadow-blue-200 rounded-xl">
               <Link href="/activities/new"><Plus className="h-4 w-4 mr-2" />Nova Atividade</Link>

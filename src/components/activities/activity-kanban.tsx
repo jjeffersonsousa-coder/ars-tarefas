@@ -40,10 +40,11 @@ interface ActivityKanbanProps {
   defaultDepartmentId?: string | null
   entityId: string
   userId: string
+  responsibleId?: string
   onUpdate: () => void
 }
 
-export function ActivityKanban({ activities, canEdit, departments, defaultDepartmentId, entityId, userId, onUpdate }: ActivityKanbanProps) {
+export function ActivityKanban({ activities, canEdit, departments, defaultDepartmentId, entityId, userId, responsibleId, onUpdate }: ActivityKanbanProps) {
   const supabase = createClient()
   const [items, setItems] = useState<Activity[]>(activities)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -101,6 +102,7 @@ export function ActivityKanban({ activities, canEdit, departments, defaultDepart
       entity_id: entityId,
       department_id: deptId || null,
       created_by: userId,
+      responsible_id: responsibleId || null,
       status,
       priority: 'media',
       updated_at: new Date().toISOString(),

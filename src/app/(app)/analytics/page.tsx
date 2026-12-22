@@ -14,6 +14,7 @@ import {
 } from 'chart.js'
 import { Bar, Line } from 'react-chartjs-2'
 
+import { ResponsibleFilter } from '@/components/activities/responsible-filter'
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, LineElement,
   PointElement, ArcElement, Title, Tooltip, Legend, Filler,
@@ -72,6 +73,7 @@ export default function AnalyticsPage() {
   const [activities, setActivities] = useState<Activity[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [selectedDept, setSelectedDept] = useState('all')
+  const [selectedUser, setSelectedUser] = useState('all')
   const [period, setPeriod] = useState<Period>('month')
   const [periodOffset, setPeriodOffset] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -125,9 +127,10 @@ export default function AnalyticsPage() {
       const d = toLocalDate(a.due_date)
       if (d < from || d > to) return false
       if (selectedDept !== 'all' && a.department_id !== selectedDept) return false
+      if (selectedUser !== 'all' && a.responsible_id !== selectedUser) return false
       return true
     })
-  }, [activities, period, periodOffset, selectedDept])
+  }, [activities, period, periodOffset, selectedDept, selectedUser])
 
   const { labels, concluidas, pendentes, cumulative } = useMemo(() => {
     const { from: start, to: periodEnd } = getPeriodRange(period, periodOffset)
@@ -228,6 +231,7 @@ export default function AnalyticsPage() {
               </SelectContent>
             </Select>
           )}
+          <ResponsibleFilter entityId={entityIdRef[0]} value={selectedUser} onChange={setSelectedUser} />
           <button
             onClick={handleRefresh}
             disabled={refreshing}
