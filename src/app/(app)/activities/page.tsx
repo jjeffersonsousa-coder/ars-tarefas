@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { logHistory } from '@/lib/history'
 import { Activity, ActivityFilters, Department } from '@/lib/types'
 import { ActivityFiltersBar } from '@/components/activities/activity-filters'
 import { ActivityCard } from '@/components/activities/activity-card'
@@ -228,7 +229,7 @@ export default function ActivitiesPage() {
 
   async function doQuickInsert(parsed: { title: string; due_date: string | null }, deptId: string | null) {
     setQuickSaving(true)
-    const { error } = await (supabase as any).from('activities').insert({
+    const { data: created, error } = await (supabase as any).from('activities').insert({
       title: parsed.title,
       due_date: parsed.due_date || undefined,
       entity_id: effectiveEntityId,
@@ -237,7 +238,8 @@ export default function ActivitiesPage() {
       status: 'pendente',
       priority: 'media',
       updated_at: new Date().toISOString(),
-    })
+    }).select('id').single()
+    if (created) await logHistory(created.id, 'created')
     if (!error) {
       toast.success('Atividade criada!', { description: parsed.due_date ? `${parsed.title} • ${parsed.due_date.split('T')[0].split('-').reverse().join('/')}` : parsed.title })
       setQuickTitle('')

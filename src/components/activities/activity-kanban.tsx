@@ -6,6 +6,7 @@ import { Activity, ActivityStatus, Department, Priority, PRIORITY_LABELS, STATUS
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn, formatDate, getInitials, isOverdue, isDueToday } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
+import { logHistory } from '@/lib/history'
 import { toast } from 'sonner'
 import { CalendarDays, Check, Circle, CircleDashed, Clock3, Loader2, Plus, RefreshCw, Timer, X, XCircle } from 'lucide-react'
 
@@ -84,6 +85,7 @@ export function ActivityKanban({ activities, canEdit, departments, defaultDepart
       setItems(previous)
       toast.error('Não foi possível mover a atividade')
     } else {
+      await logHistory(id, 'status', current.status, newStatus)
       toast.success(`Movida para "${STATUS_LABELS[newStatus]}"`)
       onUpdate()
     }
@@ -97,7 +99,7 @@ export function ActivityKanban({ activities, canEdit, departments, defaultDepart
       return
     }
     setSaving(true)
-    const { error } = await (supabase as any).from('activities').insert({
+    const { data: created, error } = await (supabase as any).from('activities').insert({
       title: text,
       entity_id: entityId,
       department_id: deptId || null,
@@ -106,7 +108,8 @@ export function ActivityKanban({ activities, canEdit, departments, defaultDepart
       status,
       priority: 'media',
       updated_at: new Date().toISOString(),
-    })
+    }).select('id').single()
+    if (created) await logHistory(created.id, 'created')
     setSaving(false)
     if (error) {
       toast.error('Erro ao criar atividade')

@@ -27,6 +27,7 @@ import { Checklist } from './checklist'
 import { ActivityHistoryLog } from './activity-history'
 import { RichEditor } from '@/components/ui/rich-editor'
 import { createClient } from '@/lib/supabase/client'
+import { logHistory } from '@/lib/history'
 import { toast } from 'sonner'
 
 interface ActivityDetailProps {
@@ -97,6 +98,7 @@ export function ActivityDetail({
       .eq('id', activity.id)
     if (error) toast.error('Erro ao atualizar status')
     else {
+      await logHistory(activity.id, 'status', currentStatus, newStatus)
       setCurrentStatus(newStatus)
       toast.success(newStatus === 'concluida' ? 'Atividade concluída!' : 'Atividade reaberta.')
     }
@@ -125,7 +127,7 @@ export function ActivityDetail({
       .update({ rich_notes: notes || null, updated_at: new Date().toISOString() })
       .eq('id', activity.id)
     if (error) toast.error('Erro ao salvar nota')
-    else { toast.success('Nota salva!'); setEditingNotes(false) }
+    else { await logHistory(activity.id, 'rich_notes'); toast.success('Nota salva!'); setEditingNotes(false) }
     setSavingNotes(false)
   }
 
